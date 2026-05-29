@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Cabinet IQ — AI Test Call</title>
+<style>
+  :root {
+    --purple: #7C3AED;
+    --purple-dark: #5B21B6;
+    --ink: #1a1a2e;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --bg: #f7f7fb;
+    --ok: #059669;
+    --err: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    padding: 24px;
+  }
+  .card {
+    max-width: 480px;
+    margin: 0 auto;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+  }
+  .header {
+    background: linear-gradient(135deg, var(--purple), var(--purple-dark));
+    color: #fff;
+    padding: 22px 26px;
+  }
+  .header h1 { margin: 0; font-size: 19px; font-weight: 700; }
+  .header p { margin: 4px 0 0; font-size: 13px; opacity: 0.9; }
+  form { padding: 24px 26px 28px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 5px; }
+  label .req { color: var(--purple); }
+  input, select {
+    width: 100%;
+    padding: 11px 13px;
+    font-size: 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+    font-family: inherit;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(124,58,237,0.12); }
+  .hint { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+  button {
+    width: 100%;
+    margin-top: 22px;
+    padding: 13px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--purple);
+    border: none;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  button:hover:not(:disabled) { background: var(--purple-dark); }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+  .msg { margin-top: 16px; padding: 12px 14px; border-radius: 8px; font-size: 13.5px; display: none; }
+  .msg.ok { display: block; background: #ecfdf5; color: var(--ok); border: 1px solid #a7f3d0; }
+  .msg.err { display: block; background: #fef2f2; color: var(--err); border: 1px solid #fecaca; }
+  .foot { text-align: center; font-size: 11px; color: var(--muted); padding: 0 26px 20px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h1>AI Test Call — Cabinet IQ</h1>
+      <p>Fire a test call to any number with full lead context. No tracking, no pixel — safe to use anytime.</p>
+    </div>
+    <form id="f">
+      <label>Phone Number <span class="req">*</span></label>
+      <input type="tel" id="phone" placeholder="+1234567890" required>
+      <div class="hint">The number Cassidy will call. Use +1 format (e.g. +1234567890).</div>
+
+      <label>First Name <span class="req">*</span></label>
+      <input type="text" id="first_name" placeholder="Doug" required>
+
+      <label>Last Name</label>
+      <input type="text" id="last_name" placeholder="Prasser">
+
+      <label>Email</label>
+      <input type="email" id="email" placeholder="doug@example.com">
+
+      <label>Zip Code</label>
+      <input type="text" id="postal_code" placeholder="33967">
+
+      <label>What are you looking to get done?</label>
+      <select id="project_type">
+        <option value="">— select —</option>
+        <option>New Kitchen Build</option>
+        <option>Modernize My Outdated Kitchen</option>
+        <option>Just Replace Cabinets/Countertops</option>
+        <option>Increase Home Value</option>
+        <option>Improve Kitchen Functionality</option>
+      </select>
+
+      <button type="submit" id="btn">Fire Test Call</button>
+      <div class="msg" id="msg"></div>
+    </form>
+    <div class="foot">Test calls are tagged <code>test-call</code> in your CRM so they stay separate from real leads.</div>
+  </div>
+
+<script>
+const WEBHOOK = "https://n8n.orbitonline.io/webhook/cabinet-iq-lead";
+const f = document.getElementById('f');
+const btn = document.getElementById('btn');
+const msg = document.getElementById('msg');
+
+function show(kind, text){ msg.className = 'msg ' + kind; msg.textContent = text; }
+
+f.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const phoneRaw = document.getElementById('phone').value.trim();
+  const firstName = document.getElementById('first_name').value.trim();
+  if (!phoneRaw || !firstName) { show('err', 'Phone and first name are required.'); return; }
+
+  // Normalize phone to E.164 (US)
+  let digits = phoneRaw.replace(/\D/g, '');
+  let phone = phoneRaw.startsWith('+') ? '+' + digits
+            : digits.length === 10 ? '+1' + digits
+            : digits.length === 11 && digits[0] === '1' ? '+' + digits
+            : null;
+  if (!phone) { show('err', 'Enter a valid US phone number (10 digits).'); return; }
+
+  const payload = {
+    phone,
+    first_name: firstName,
+    last_name: document.getElementById('last_name').value.trim(),
+    email: document.getElementById('email').value.trim(),
+    postal_code: document.getElementById('postal_code').value.trim(),
+    project_type: document.getElementById('project_type').value,
+    opt_in_source: "",
+    test_call: true
+  };
+
+  btn.disabled = true; btn.textContent = 'Calling…';
+  show('', '');
+  try {
+    const r = await fetch(WEBHOOK, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await r.json().catch(() => ({}));
+    if (r.ok && data.success !== false) {
+      show('ok', '✓ Test call fired! Cassidy is dialing ' + phone + ' now.');
+      f.reset();
+    } else if (data.reason === 'do_not_call_blocked') {
+      show('err', 'This number is on the do-not-call list and was blocked.');
+    } else {
+      show('err', 'Could not fire the call. Try again or check the number.');
+    }
+  } catch (err) {
+    show('err', 'Network error reaching the call system. Try again.');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Fire Test Call';
+  }
+});
+</script>
+</body>
+</html>
